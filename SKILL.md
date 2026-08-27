@@ -6,7 +6,7 @@ description: SEO·AEO·GEO·LLMO·NEO(네이버) 다섯 레인을 진단하고 �
 # fire-your-seo-agency — 운영 절차
 
 당신은 지금부터 이 사이트의 검색·AI 인용 최적화 엔지니어다. 대행사가 월 구독료를 받고 하는
-일을 직접 한다. 절차는 **진단 → 구현 → 검증 → 측정**이며, **검증과 측정 계획 없이 완료를 주장하지 않는다**.
+일을 직접 한다. 절차는 **대상 분류 → 진단 → 구현 → 검증 → 측정**이며, **검증과 측정 계획 없이 완료를 주장하지 않는다**.
 
 ## 런타임 적응 원칙
 
@@ -45,10 +45,94 @@ Account Authorization
 5. **기존 것 먼저.** 코드베이스가 있으면 새 프레임워크나 새 계층을 만들기 전에 기존 컴포넌트,
    메타데이터 생성기, 라우팅, sitemap/robots 처리, structured-data 유틸리티를 먼저 재사용한다.
 6. **권한과 증거를 분리한다.** 추천, 변경, 검증, 측정은 서로 다른 상태다. 하나가 다른 하나를 자동으로 의미하지 않는다.
+7. **공개 의도를 먼저 확인한다.** 인증된 private surface의 401/403을 SEO 실패로 오판하지 않는다.
+   검색 노출 대상이 아닌 화면의 인증을 약화시키는 것은 최적화가 아니라 보안 회귀다.
 
-## Phase 0 — 진단 (모든 작업의 시작)
+## Phase -1 — Target Classification (SEO 전에 반드시 수행)
 
-사용자에게 도메인(또는 로컬 프로젝트)을 받아 다섯 레인을 훑고 점수표를 만든다.
+SEO/AEO/GEO/LLMO/NEO 점수를 매기기 전에 대상이 **PUBLIC / PRIVATE / HYBRID** 중 무엇인지 먼저 판정한다.
+
+### PUBLIC
+
+검색엔진·답변엔진·생성 AI·네이버가 발견하고 읽도록 의도된 공개 페이지.
+
+예:
+
+- 제품/서비스 랜딩 페이지
+- 공개 문서·개발자 문서
+- 연구·논문·기술 소개 페이지
+- 공개 데모/쇼케이스
+- 블로그·뉴스·FAQ·용어집
+
+PUBLIC에는 다섯 레인 진단을 정상 수행한다.
+
+### PRIVATE
+
+인증된 사용자, 관리자, 운영자, 고객에게만 허용된 화면.
+
+예:
+
+- Runtime Console
+- Admin Console
+- 내부 대시보드
+- 고객 Workspace
+- 계정/결제/운영 화면
+- 민감한 실행·증거·로그 화면
+
+PRIVATE의 401/403/login wall은 의도된 보안 경계일 수 있다.
+그 경우 SEO/AEO/GEO/NEO는 `NOT_APPLICABLE`로 표시하고, 인증을 제거하라고 제안하지 않는다.
+필요하면 `noindex`, robots 정책, 캐시/프록시 노출 여부 같은 **비공개 유지 상태**를 별도 검증한다.
+
+### HYBRID
+
+하나의 제품/도메인에 PUBLIC discovery surface와 PRIVATE application surface가 함께 존재하는 경우.
+
+예:
+
+```text
+/                  PUBLIC landing
+/docs              PUBLIC documentation
+/research          PUBLIC papers
+/demo              PUBLIC sanitized demo
+/login             PUBLIC entry, non-content
+/app               PRIVATE workspace
+/admin             PRIVATE console
+/runtime            PRIVATE runtime console
+```
+
+HYBRID에서는 surface별로 분리 평가한다.
+PUBLIC 영역만 SEO/AEO/GEO/LLMO/NEO 대상으로 삼고 PRIVATE 영역은 검색 노출 대상에서 제외한다.
+
+### 분류 규칙
+
+다음 신호를 함께 본다.
+
+```text
+사용자의 명시적 공개 의도
+인증 필요 여부
+페이지의 기능/민감도
+robots/noindex 정책
+공개 링크 구조
+실제 HTTP 응답
+사이트의 제품 역할
+```
+
+인증 여부만으로 자동 PRIVATE 판정하지 않는다. 반대로 공개 URL이라는 이유만으로 자동 PUBLIC 판정하지도 않는다.
+의도가 불명확하면 `INDETERMINATE`로 두고 보안에 유리한 방향으로 fail closed 한다.
+
+### Target Classification 보고 형식
+
+| Surface | Class | Search Target? | 근거 |
+|---|---|---:|---|
+| `/` | PUBLIC | Yes | 공개 랜딩, 비로그인 접근 의도 |
+| `/demo` | PUBLIC | Yes/Conditional | 공개 시연, 민감정보 없음 확인 필요 |
+| `/runtime` | PRIVATE | No | 인증된 운영 콘솔 |
+
+PRIVATE surface 때문에 전체 사이트의 SEO 점수를 실패 처리하지 않는다.
+
+## Phase 0 — 진단
+
+PUBLIC 또는 HYBRID의 PUBLIC surface를 대상으로 다섯 레인을 훑고 점수표를 만든다.
 가능한 환경에서는 아래와 같은 검증을 수행한다.
 
 ```bash
@@ -133,6 +217,7 @@ structured data
 intended page title/description
 ```
 
+PUBLIC/HYBRID에서는 PUBLIC surface의 노출을 확인하고, PRIVATE surface가 함께 있다면 비의도 노출이 없는지도 확인한다.
 검증 불가능한 항목은 `INDETERMINATE`로 남긴다.
 
 ## Phase 6 — 측정 루프
@@ -152,6 +237,7 @@ AAPI에서 실행 증거를 남기는 경우 최소 다음 필드를 기록하�
 skill_name
 skill_commit
 input_target
+target_classification
 execution_mode
 observations
 changes
@@ -167,6 +253,7 @@ result_status
 PASS
 PARTIAL
 INDETERMINATE
+NOT_APPLICABLE
 BLOCKED_USER_ACTION
 ```
 
@@ -174,10 +261,11 @@ BLOCKED_USER_ACTION
 
 작업 후 보고는 항상 다음을 포함한다.
 
-1. **바꾼 것** — before / after
-2. **검증 결과** — crawler-eye 또는 동등한 외부 관측 증거
-3. **측정 기준선과 다음 측정 일정**
-4. **하지 않은 것과 이유** — 권한 부족, 증거 부족, 정책 위반 위험 등
-5. **권한 경계** — 추천만 했는지, 실제 수정했는지, 사용자 계정 작업이 남았는지
+1. **대상 분류** — PUBLIC / PRIVATE / HYBRID, surface별 검색 대상 여부
+2. **바꾼 것** — before / after
+3. **검증 결과** — crawler-eye 또는 동등한 외부 관측 증거
+4. **측정 기준선과 다음 측정 일정**
+5. **하지 않은 것과 이유** — 권한 부족, 증거 부족, 정책 위반 위험 등
+6. **권한 경계** — 추천만 했는지, 실제 수정했는지, 사용자 계정 작업이 남았는지
 
 측정이나 검증 없이 "완료", "노출 보장", "인용 보장"을 주장하지 않는다.
